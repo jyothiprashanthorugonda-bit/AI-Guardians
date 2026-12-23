@@ -1,0 +1,38 @@
+# Environment and secrets
+.env
+backend/.env
+frontend/.env
+frontend/.env.local
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+backend/.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Database & local uploads (never commit user files)
+*.db
+*.sqlite
+*.sqlite3
+backend/storage/
+backend/data/uploads/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+npm-debug.log*
+pnpm-debug.log*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

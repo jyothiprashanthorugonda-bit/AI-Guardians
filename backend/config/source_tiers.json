@@ -1,0 +1,28 @@
+{
+  "official_domains": [
+    "gov",
+    "gov.uk",
+    "europa.eu",
+    "un.org",
+    "who.int",
+    "nasa.gov",
+    "noaa.gov"
+  ],
+  "trusted_news_domains": [
+    "reuters.com",
+    "apnews.com",
+    "bbc.com",
+    "bbc.co.uk",
+    "theguardian.com",
+    "nytimes.com",
+    "washingtonpost.com",
+    "aljazeera.com",
+    "dw.com",
+    "npr.org",
+    "snopes.com",
+    "politifact.com",
+    "factcheck.org",
+    "fullfact.org",
+    "afp.com"
+  ]
+}

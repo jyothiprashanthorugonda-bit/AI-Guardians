@@ -1,0 +1,323 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Monaco,
+    Consolas, monospace;
+
+  --color-aurora-base: #04070f;
+  --color-aurora-blue: #3b82f6;
+  --color-aurora-sky: #60a5fa;
+  --color-aurora-cyan: #38bdf8;
+  --color-aurora-violet: #7c3aed;
+  --color-aurora-purple: #a855f7;
+  --color-aurora-amber: #fb923c;
+  --color-aurora-copper: #d6622a;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #eef3fc;
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-elevated: rgba(255, 255, 255, 0.92);
+  --bg-surface-muted: rgba(226, 234, 248, 0.75);
+  --border-subtle: rgba(59, 130, 246, 0.16);
+  --border-strong: rgba(59, 130, 246, 0.36);
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #52627a;
+  --brand: #2563eb;
+  --brand-hover: #1d4ed8;
+  --brand-tint: rgba(59, 130, 246, 0.12);
+  --accent-cyan: #0284c7;
+  --accent-cyan-tint: rgba(2, 132, 199, 0.12);
+  --accent-amber: #ea580c;
+  --accent-emerald: #16a34a;
+  --focus-ring: #3b82f6;
+
+  --card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(240, 245, 255, 0.72) 100%);
+  --card-tint-blue: linear-gradient(145deg, rgba(225, 239, 255, 0.82) 0%, rgba(240, 246, 255, 0.72) 100%);
+  --card-tint-amber: linear-gradient(145deg, rgba(255, 240, 229, 0.84) 0%, rgba(255, 246, 240, 0.72) 100%);
+  --card-tint-violet: linear-gradient(145deg, rgba(238, 232, 255, 0.82) 0%, rgba(245, 242, 255, 0.72) 100%);
+  --card-border-blue: rgba(59, 130, 246, 0.24);
+  --card-border-amber: rgba(234, 88, 12, 0.22);
+  --card-border-violet: rgba(124, 58, 237, 0.22);
+  --card-shadow:
+    0 12px 30px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --well-bg: rgba(235, 242, 252, 0.68);
+  --well-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  --rail-bg: rgba(255, 255, 255, 0.76);
+  --rail-border: rgba(59, 130, 246, 0.16);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #04070f;
+  --bg-surface: rgba(12, 18, 34, 0.72);
+  --bg-surface-elevated: rgba(18, 26, 48, 0.84);
+  --bg-surface-muted: rgba(255, 255, 255, 0.075);
+  --border-subtle: rgba(160, 192, 255, 0.11);
+  --border-strong: rgba(96, 165, 250, 0.36);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b9bb4;
+  --brand: #60a5fa;
+  --brand-hover: #93c5fd;
+  --brand-tint: rgba(59, 130, 246, 0.2);
+  --accent-cyan: #38bdf8;
+  --accent-cyan-tint: rgba(56, 189, 248, 0.16);
+  --accent-amber: #fb923c;
+  --accent-emerald: #4ade80;
+  --focus-ring: #60a5fa;
+
+  --card-bg: linear-gradient(145deg, rgba(13, 20, 38, 0.64) 0%, rgba(6, 10, 20, 0.76) 100%);
+  --card-tint-blue: linear-gradient(145deg, rgba(22, 46, 94, 0.46) 0%, rgba(11, 20, 44, 0.58) 100%);
+  --card-tint-amber: linear-gradient(145deg, rgba(46, 24, 22, 0.44) 0%, rgba(18, 12, 20, 0.62) 100%);
+  --card-tint-violet: linear-gradient(145deg, rgba(32, 24, 62, 0.46) 0%, rgba(12, 13, 28, 0.64) 100%);
+  --card-border-blue: rgba(115, 168, 255, 0.20);
+  --card-border-amber: rgba(251, 146, 60, 0.20);
+  --card-border-violet: rgba(168, 132, 255, 0.18);
+  --card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 42px rgba(0, 0, 0, 0.48);
+  --well-bg: rgba(255, 255, 255, 0.045);
+  --well-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --rail-bg: rgba(7, 11, 22, 0.74);
+  --rail-border: rgba(148, 184, 255, 0.10);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100%;
+  }
+
+  /* Light mode soft cosmic pastel wash */
+  :root:not(.dark) body {
+    background-image:
+      radial-gradient(58% 48% at 96% 4%, rgba(96, 165, 250, 0.28) 0%, transparent 70%),
+      radial-gradient(48% 42% at 100% 52%, rgba(251, 146, 60, 0.20) 0%, transparent 72%),
+      radial-gradient(42% 38% at 88% 96%, rgba(167, 139, 250, 0.18) 0%, transparent 74%),
+      linear-gradient(125deg, #f1f5fc 0%, #eaf0fa 100%);
+    background-attachment: fixed;
+  }
+
+  /* Dark mode exact cosmic midnight blue -> warm burnt amber -> deep violet aurora */
+  .dark body {
+    background-image:
+      radial-gradient(56% 46% at 96% 3%, rgba(30, 102, 224, 0.54) 0%, rgba(16, 48, 120, 0.26) 40%, transparent 72%),
+      radial-gradient(46% 44% at 100% 50%, rgba(214, 98, 42, 0.56) 0%, rgba(140, 52, 20, 0.28) 42%, transparent 74%),
+      radial-gradient(44% 40% at 86% 96%, rgba(92, 54, 178, 0.30) 0%, rgba(28, 20, 68, 0.14) 46%, transparent 76%),
+      radial-gradient(36% 36% at 8% 12%, rgba(18, 42, 92, 0.22) 0%, transparent 70%),
+      linear-gradient(120deg, #04070f 0%, #070d1c 56%, #0b0f20 100%);
+    background-attachment: fixed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Signature frosted glass card surfaces */
+.obsidian-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.glass-tint-blue {
+  background: var(--card-tint-blue);
+  border: 1px solid var(--card-border-blue);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.glass-tint-amber {
+  background: var(--card-tint-amber);
+  border: 1px solid var(--card-border-amber);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.glass-tint-violet {
+  background: var(--card-tint-violet);
+  border: 1px solid var(--card-border-violet);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.glass-rail {
+  background: var(--rail-bg);
+  border: 1px solid var(--rail-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 20px 44px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+
+.obsidian-well {
+  background: var(--well-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--well-shadow);
+}
+
+/* Signature glassy blue-to-violet pill button (matches Start button in reference) */
+.obsidian-pill-btn {
+  background: linear-gradient(95deg, #2b62e8 0%, #584ee0 52%, #7c3aed 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(165, 200, 255, 0.34);
+  box-shadow:
+    0 6px 22px rgba(72, 102, 240, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.obsidian-pill-btn:hover {
+  background: linear-gradient(95deg, #3b74f6 0%, #685eed 52%, #8b5cf6 100%);
+  box-shadow:
+    0 8px 26px rgba(90, 120, 255, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+/* Glowing circular/square icon wells */
+.obsidian-icon-well-lavender {
+  background: radial-gradient(circle at 35% 30%, rgba(139, 92, 246, 0.32), rgba(14, 20, 38, 0.85) 78%);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  box-shadow:
+    0 4px 18px rgba(139, 92, 246, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #c4b5fd;
+}
+
+.obsidian-icon-well-cyan {
+  background: radial-gradient(circle at 35% 30%, rgba(59, 130, 246, 0.34), rgba(12, 22, 44, 0.88) 78%);
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  box-shadow:
+    0 4px 18px rgba(59, 130, 246, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #93c5fd;
+}
+
+.obsidian-icon-well-amber {
+  background: radial-gradient(circle at 35% 30%, rgba(251, 146, 60, 0.30), rgba(30, 18, 18, 0.88) 78%);
+  border: 1px solid rgba(251, 146, 60, 0.30);
+  box-shadow:
+    0 4px 18px rgba(251, 146, 60, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #fdba74;
+}
+
+.nav-active-glow {
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.48), rgba(29, 78, 216, 0.30));
+  border: 1px solid rgba(147, 197, 253, 0.42);
+  box-shadow:
+    0 0 22px rgba(59, 130, 246, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+:root:not(.dark) .obsidian-icon-well-lavender {
+  background: linear-gradient(145deg, #ede9fe, #ddd6fe);
+  border-color: rgba(124, 58, 237, 0.2);
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+}
+
+:root:not(.dark) .obsidian-icon-well-cyan {
+  background: linear-gradient(145deg, #dbeafe, #bfdbfe);
+  border-color: rgba(37, 99, 235, 0.2);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+:root:not(.dark) .obsidian-icon-well-amber {
+  background: linear-gradient(145deg, #ffedd5, #fed7aa);
+  border-color: rgba(234, 88, 12, 0.2);
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.12);
+  color: #c2410c;
+}
+
+:root:not(.dark) .nav-active-glow {
+  background: linear-gradient(145deg, #3b82f6, #2563eb);
+  border-color: rgba(37, 99, 235, 0.5);
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.36);
+  color: #ffffff;
+}
+
+/* Vertical glowing capsule bar (Weekly Activity) */
+.activity-capsule-fill {
+  background: linear-gradient(180deg, #93c5fd 0%, #3b82f6 48%, #1e40af 100%);
+  box-shadow:
+    0 0 14px rgba(59, 130, 246, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Horizontal glowing status progress bar */
+.status-bar-fill {
+  background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 65%, #93c5fd 100%);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
+}
+
+.status-bar-fill-amber {
+  background: linear-gradient(90deg, #c2410c 0%, #fb923c 70%, #fde68a 100%);
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.4);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background-color: var(--brand);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+}
