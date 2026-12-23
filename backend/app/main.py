@@ -60,8 +60,11 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         if os.getenv("VERCEL"):
             try:
                 Base.metadata.create_all(bind=engine)
-            except Exception:
-                logger.exception("Could not initialize database tables on startup.")
+            except Exception as exc:
+                if "already exists" in str(exc).lower():
+                    logger.info("Database tables already initialized.")
+                else:
+                    logger.exception("Could not initialize database tables on startup.")
         else:
             try:
                 with SessionLocal() as db:
