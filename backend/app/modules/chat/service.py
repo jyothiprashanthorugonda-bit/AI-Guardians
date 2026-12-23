@@ -620,16 +620,18 @@ def answer_dashboard_chat(
         else build_chat_provider(settings)
     )
     if provider is None:
+        local_answer = _answer_locally_from_reports(db=db, user=user, message=message)
         return ChatResponse(
             reply=(
-                "The OpenAI assistant is in development mode because OPENAI_API_KEY "
-                "is not configured in backend/.env. Add OPENAI_API_KEY (or a free Gemini "
-                "LLM_API_KEY) and restart the backend to enable live answers."
+                f"{local_answer}\n\n"
+                "(Note: Live AI chat is in development mode because neither "
+                "OPENAI_API_KEY nor Gemini LLM_API_KEY is configured yet — "
+                "the answer above uses your stored reports and VeritasAI rules.)"
             ),
             mode="DEVELOPMENT",
             model=None,
             limitations=[
-                "Chat AI provider is not configured (set OPENAI_API_KEY or LLM_API_KEY in backend/.env)."
+                "Chat AI provider is not configured (set OPENAI_API_KEY or LLM_API_KEY in Vercel/env)."
             ],
         )
 

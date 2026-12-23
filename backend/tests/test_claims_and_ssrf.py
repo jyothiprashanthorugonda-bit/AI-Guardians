@@ -196,3 +196,71 @@ def test_neutral_queries_never_include_gps() -> None:
     )
     assert any("hoax" in q.lower() or "fact check" in q.lower() for q in queries)
     assert all("37.9838" not in q for q in queries)
+
+
+def test_clean_queries_strip_boilerplate_and_timestamps() -> None:
+    caption = (
+        "This image shows the major Nepal earthquake (the Gorkha earthquake) "
+        "struck on April 25, 2015, at 11:56 a.m. NST (06:11:25 UTC)"
+    )
+    queries = build_neutral_queries(caption=caption, claims=[{"text": caption}])
+    assert queries
+    primary = queries[0]
+    assert "Nepal" in primary and "earthquake" in primary and "2015" in primary
+    assert "06:1" not in primary
+    assert "11:56" not in primary
+    assert "this image shows" not in primary.lower()
+    assert "(" not in primary
+
+
+def test_collect_evidence_filters_dictionary_and_irrelevant_hits(tmp_path: Path) -> None:
+    cfg = tmp_path / "tiers.json"
+    cfg.write_text('{"official_domains": [], "trusted_news_domains": ["reuters.com"]}')
+
+    class _JunkAndGoodSearch:
+        def search(self, query: str, max_results: int = 5):
+            return [
+                {
+                    "title": "THIS | definition in Cambridge English Dictionary",
+                    "url": "https://dictionary.cambridge.org/dictionary/english/this",
+                    "publisher": "cambridge.org",
+                    "snippet": "used for a person or thing",
+                },
+                {
+                    "title": "Google Images",
+                    "url": "https://images.google.com/",
+                    "publisher": "google.com",
+                    "snippet": "Search images on the web",
+                },
+                {
+                    "title": "HLTV Major Championship",
+                    "url": "https://www.hltv.org/major",
+                    "publisher": "hltv.org",
+                    "snippet": "Counter-Strike tournament schedule",
+                },
+                {
+                    "title": "Nepal earthquake 2015 devastating Gorkha tremor",
+                    "url": "https://www.reuters.com/article/nepal-earthquake-2015",
+                    "publisher": "reuters.com",
+                    "snippet": "A powerful earthquake struck Nepal on April 25, 2015.",
+                },
+            ]
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/html"},
+            text="<html><body>A powerful earthquake struck Nepal on April 25, 2015.</body></html>",
+        )
+
+    evidence, _ = collect_and_classify_evidence(
+        caption="This image shows the major Nepal earthquake in April 2015",
+        claims=[{"text": "This image shows the major Nepal earthquake in April 2015"}],
+        source_tiers_path=cfg,
+        search_provider=_JunkAndGoodSearch(),
+        llm_provider=None,
+        resolver=_public_resolver,
+        transport=httpx.MockTransport(handler),
+    )
+    assert len(evidence) == 1
+    assert "reuters.com" in evidence[0]["url"]

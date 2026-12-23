@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from urllib.parse import urlparse
+
 import httpx
 from pydantic import BaseModel, Field
 
@@ -50,33 +52,178 @@ def verify_quoted_passage(quoted_passage: str, fetched_text: str) -> bool:
     return quote in body
 
 
+_JUNK_HOST_SUBSTRINGS = (
+    "dictionary.cambridge.org",
+    "merriam-webster.com",
+    "thefreedictionary.com",
+    "dictionary.com",
+    "collinsdictionary.com",
+    "oxfordlearnersdictionaries.com",
+    "vocabulary.com",
+    "thesaurus.com",
+    "hltv.org",
+    "images.google.",
+    "pixabay.com",
+    "unsplash.com",
+    "pexels.com",
+    "shutterstock.com",
+    "istockphoto.com",
+    "gettyimages.com",
+    "dreamstime.com",
+)
+
+_JUNK_PATH_SUBSTRINGS = ("/images/create/", "/images/search", "/dictionary/")
+
+_QUERY_BOILERPLATE_RE = re.compile(
+    r"\b("
+    r"this\s+(?:is\s+)?(?:an?\s+)?(?:image|photo|picture|pic|video|screenshot)\s+"
+    r"(?:shows?|showing|is\s+taken\s+from|taken\s+from|from|of|depicts?)|"
+    r"the\s+above\s+(?:image|photo|picture)|"
+    r"taken\s+from|captured\s+in|pictured\s+in|"
+    r"is\s+a\s+photo\s+of|claims?\s+that"
+    r")\b",
+    re.IGNORECASE,
+)
+
+_CLOCK_TIME_RE = re.compile(
+    r"\b(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?\s*(?:utc|gmt|ist|nst|est|pst|cst)?\b",
+    re.IGNORECASE,
+)
+
+_PAREN_RE = re.compile(r"\([^)]*\)")
+
+_QUERY_STOPWORDS = frozenset(
+    {
+        "this",
+        "that",
+        "these",
+        "those",
+        "above",
+        "below",
+        "image",
+        "photo",
+        "picture",
+        "pic",
+        "shows",
+        "show",
+        "showing",
+        "taken",
+        "from",
+        "with",
+        "were",
+        "was",
+        "are",
+        "is",
+        "the",
+        "and",
+        "for",
+        "into",
+        "during",
+        "struck",
+        "major",
+        "occurred",
+        "occured",
+        "happened",
+        "about",
+        "very",
+        "just",
+    }
+)
+
+
+def _clean_query_text(raw: str) -> str:
+    """Strip boilerplate, clock timestamps, and filler words without cutting mid-word."""
+    cleaned = _PAREN_RE.sub(" ", raw)
+    cleaned = _CLOCK_TIME_RE.sub(" ", cleaned)
+    cleaned = _QUERY_BOILERPLATE_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"[^\w\s-]", " ", cleaned)
+    tokens = [t.strip("-") for t in cleaned.split() if t.strip("-")]
+    kept: list[str] = []
+    seen: set[str] = set()
+    for tok in tokens:
+        low = tok.lower()
+        if low in _QUERY_STOPWORDS or len(low) < 2:
+            continue
+        if low in seen:
+            continue
+        seen.add(low)
+        kept.append(tok)
+        if len(kept) >= 9:
+            break
+    return " ".join(kept)
+
+
+def _extract_relevance_tokens(text: str) -> set[str]:
+    cleaned = _clean_query_text(text)
+    return {t.lower() for t in cleaned.split() if len(t) >= 3}
+
+
+def _is_junk_search_hit(url: str) -> bool:
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        path = (parsed.path or "").lower()
+    except Exception:
+        return True
+    if any(bad in host for bad in _JUNK_HOST_SUBSTRINGS):
+        return True
+    if host == "www.bing.com" and (path.startswith("/images") or path == "/"):
+        return True
+    if host.endswith("bing.com") and path.startswith("/images"):
+        return True
+    if any(p in path for p in _JUNK_PATH_SUBSTRINGS):
+        return True
+    return False
+
+
+def _hit_matches_claim(hit: dict[str, Any], claim_tokens: set[str]) -> bool:
+    if not claim_tokens:
+        return True
+    haystack = " ".join(
+        [
+            str(hit.get("title") or ""),
+            str(hit.get("snippet") or ""),
+            str(hit.get("url") or ""),
+        ]
+    ).lower()
+    matches = sum(1 for tok in claim_tokens if tok in haystack)
+    min_required = 2 if len(claim_tokens) >= 2 else 1
+    return matches >= min_required
+
+
 def build_neutral_queries(
     *,
     caption: str,
     claims: list[dict[str, Any]],
     landmarks: list[str] | None = None,
 ) -> list[str]:
-    """Generate neutral verification queries (including disconfirming queries).
+    """Generate clean, neutral verification queries (including disconfirming queries).
 
     NEVER includes EXIF GPS coordinates or user identity.
     """
     primary = claims[0] if claims else {}
-    core = str(primary.get("event") or primary.get("text") or caption).strip()
-    core = re.sub(r"\s+", " ", core)[:160]
-    location = str(primary.get("location") or "").strip()[:80]
-    date_text = str(primary.get("date_text") or "").strip()[:40]
+    raw_core = str(primary.get("event") or primary.get("text") or caption).strip()
+    core = _clean_query_text(raw_core) or re.sub(r"\s+", " ", raw_core)[:80].strip()
+
+    location = _clean_query_text(str(primary.get("location") or ""))
+    date_text = _clean_query_text(str(primary.get("date_text") or ""))
 
     queries: list[str] = [core]
 
-    contextual_parts = [part for part in (core[:100], location, date_text) if part]
-    if contextual_parts:
-        queries.append(" ".join(contextual_parts))
+    extra_parts = [
+        p for p in (location, date_text) if p and p.lower() not in core.lower()
+    ]
+    if extra_parts:
+        queries.append(f"{core} {' '.join(extra_parts)}".strip())
 
     # Disconfirming query designed to surface fact-checks or older reuse reports.
-    queries.append(f"{core[:100]} old photo OR hoax OR fact check")
+    short_core = " ".join(core.split()[:7])
+    queries.append(f"{short_core} fact check OR hoax OR old photo")
 
     if landmarks:
-        queries.append(f"{landmarks[0][:80]} {core[:70]}".strip())
+        landmark_clean = _clean_query_text(landmarks[0])
+        if landmark_clean:
+            queries.append(f"{landmark_clean} {short_core}".strip())
 
     deduped: list[str] = []
     seen: set[str] = set()
@@ -111,13 +258,16 @@ def collect_and_classify_evidence(
     queries = build_neutral_queries(
         caption=caption, claims=claims, landmarks=landmarks
     )
+    claim_tokens = _extract_relevance_tokens(
+        str((claims[0] if claims else {}).get("text") or caption)
+    )
 
     raw_items: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
 
     for query in queries:
         try:
-            hits = search_provider.search(query, max_results=4)
+            hits = search_provider.search(query, max_results=5)
         except ProviderError as exc:
             limitations.append(
                 f"Search query failed ({exc.provider}: {exc.message})."
@@ -128,6 +278,10 @@ def collect_and_classify_evidence(
         for hit in hits:
             url = str(hit.get("url") or "").strip()
             if not url or url in seen_urls:
+                continue
+            if _is_junk_search_hit(url):
+                continue
+            if not _hit_matches_claim(hit, claim_tokens):
                 continue
             try:
                 validate_safe_url(url, resolver=resolver)

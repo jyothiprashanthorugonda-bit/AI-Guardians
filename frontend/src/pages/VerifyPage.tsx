@@ -27,7 +27,7 @@ import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
 
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4 MB (fits serverless 4.5 MB body limit)
 const MIN_CAPTION_LEN = 10;
 const MAX_CAPTION_LEN = 1000;
 
@@ -86,7 +86,7 @@ export function VerifyPage() {
       }
 
       if (file.size > MAX_FILE_BYTES) {
-        setValidationError("Image exceeds the 10 MB maximum file size.");
+        setValidationError("Image exceeds the 4 MB upload limit.");
         return;
       }
 
@@ -336,7 +336,7 @@ export function VerifyPage() {
                     Drag and drop an image here, or browse
                   </p>
                   <p className="text-xs text-[var(--text-muted)]">
-                    JPEG, PNG, or WebP · Max 10 MB · Max 40 megapixels
+                    JPEG, PNG, or WebP · Max 4 MB · Max 40 megapixels
                   </p>
                 </div>
                 <Button
