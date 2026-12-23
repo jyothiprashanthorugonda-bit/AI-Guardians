@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     Uuid,
@@ -64,6 +65,7 @@ class UploadedImage(Base):
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     exif_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     vision_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    image_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

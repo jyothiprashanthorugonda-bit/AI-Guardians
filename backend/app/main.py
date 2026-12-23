@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
@@ -16,9 +17,9 @@ from app.core.config import Settings, get_settings
 from app.core.errors import error_payload, register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.security import STATE_CHANGING_METHODS, is_origin_allowed
-from app.db.base import utc_now
+from app.db.base import Base, utc_now
 from app.db.models import VerificationReport
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 from app.modules.auth.router import router as auth_router
 from app.modules.chat.router import chat_router
 from app.modules.health.router import router as health_router
@@ -51,18 +52,28 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        settings.upload_path.mkdir(parents=True, exist_ok=True)
         try:
-            with SessionLocal() as db:
-                stale_count = mark_stale_jobs_failed(db)
-                if stale_count:
-                    logger.warning(
-                        "Marked %d stale PENDING/PROCESSING verification job(s) as FAILED.",
-                        stale_count,
-                    )
-        except Exception:
-            # Database tables may not exist yet before running `alembic upgrade head`.
-            logger.info("Skipping stale-job recovery (database not initialized yet).")
+            settings.upload_path.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logger.info("Skipping upload directory creation on read-only filesystem.")
+
+        if os.getenv("VERCEL"):
+            try:
+                Base.metadata.create_all(bind=engine)
+            except Exception:
+                logger.exception("Could not initialize database tables on startup.")
+        else:
+            try:
+                with SessionLocal() as db:
+                    stale_count = mark_stale_jobs_failed(db)
+                    if stale_count:
+                        logger.warning(
+                            "Marked %d stale PENDING/PROCESSING verification job(s) as FAILED.",
+                            stale_count,
+                        )
+            except Exception:
+                # Database tables may not exist yet before running `alembic upgrade head`.
+                logger.info("Skipping stale-job recovery (database not initialized yet).")
         yield
 
     app = FastAPI(

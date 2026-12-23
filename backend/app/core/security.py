@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from collections import defaultdict, deque
@@ -93,7 +94,12 @@ def clear_auth_cookie(response: Response, settings: Settings) -> None:
 
 def is_origin_allowed(origin: str, settings: Settings) -> bool:
     normalized = origin.strip().rstrip("/")
-    return normalized in settings.allowed_origins_list
+    allowed = set(settings.allowed_origins_list)
+    for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        host = os.getenv(env_key, "").strip().rstrip("/")
+        if host:
+            allowed.add(host if host.startswith("http") else f"https://{host}")
+    return normalized in allowed
 
 
 class SlidingWindowRateLimiter:

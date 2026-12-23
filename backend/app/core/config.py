@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -78,6 +79,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_defaults(self) -> Settings:
+        if os.getenv("VERCEL"):
+            self.cookie_secure = True
+            if self.upload_dir == str(BACKEND_ROOT / "storage" / "uploads"):
+                self.upload_dir = "/tmp/veritas_uploads"
+            if self.database_url.startswith("sqlite:///"):
+                # Serverless root is read-only; fall back to /tmp only when no Postgres URL is set.
+                self.database_url = "sqlite:////tmp/veritas.db"
         if self.app_env == "production":
             self.cookie_secure = True
             if len(self.jwt_secret.strip()) < 32:

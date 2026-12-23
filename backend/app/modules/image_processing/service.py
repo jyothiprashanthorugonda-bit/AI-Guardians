@@ -39,6 +39,7 @@ class ProcessedImage:
     height: int
     size_bytes: int
     exif_data: dict[str, Any]
+    safe_bytes: bytes = b""
 
 
 def sanitize_display_filename(raw_name: str | None) -> str:
@@ -166,11 +167,12 @@ def validate_and_process_image(
         Image.MAX_IMAGE_PIXELS = previous_max
 
     storage_key = f"{uuid.uuid4()}.{ext}"
-    resolved_base = upload_dir.resolve()
-    resolved_base.mkdir(parents=True, exist_ok=True)
-    destination = (resolved_base / storage_key).resolve()
-    destination.relative_to(resolved_base)
-    destination.write_bytes(safe_bytes)
+    if not os.getenv("VERCEL"):
+        resolved_base = upload_dir.resolve()
+        resolved_base.mkdir(parents=True, exist_ok=True)
+        destination = (resolved_base / storage_key).resolve()
+        destination.relative_to(resolved_base)
+        destination.write_bytes(safe_bytes)
 
     return ProcessedImage(
         storage_key=storage_key,
@@ -181,6 +183,7 @@ def validate_and_process_image(
         height=height,
         size_bytes=len(safe_bytes),
         exif_data=exif_data,
+        safe_bytes=safe_bytes,
     )
 
 

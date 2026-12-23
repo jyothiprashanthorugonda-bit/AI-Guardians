@@ -9,8 +9,7 @@ python-multipart==0.0.20
 # Database & Migrations
 SQLAlchemy==2.0.40
 alembic==1.15.2
-# Optional PostgreSQL driver (uncomment when deploying on PostgreSQL):
-# psycopg[binary]==3.2.6
+psycopg[binary]==3.2.6
 
 # Security & Auth
 argon2-cffi==23.1.0

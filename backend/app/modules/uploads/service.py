@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,7 @@ def create_uploaded_image(
         size_bytes=processed.size_bytes,
         exif_json=processed.exif_data,
         vision_json={},
+        image_bytes=processed.safe_bytes if os.getenv("VERCEL") else None,
     )
     db.add(record)
     db.commit()
@@ -86,6 +88,22 @@ def get_owned_image_file(
             status_code=status.HTTP_404_NOT_FOUND,
         )
     return record, file_path
+
+
+def get_owned_image_bytes(
+    db: Session, *, user: User, image_id: str, settings: Settings
+) -> tuple[UploadedImage, bytes]:
+    record = get_owned_image(db, user=user, image_id=image_id)
+    if record.image_bytes is not None:
+        return record, bytes(record.image_bytes)
+    file_path = resolve_stored_image_path(settings.upload_path, record.storage_key)
+    if not file_path.is_file():
+        raise AppError(
+            code="NOT_FOUND",
+            message="Image file not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    return record, file_path.read_bytes()
 
 
 def _default_metadata_payload(exif_json: dict[str, Any]) -> dict[str, Any]:
@@ -171,10 +189,9 @@ def run_image_vision_analysis(
     vision_provider: VisionProvider | None = None,
     reverse_image_provider: ReverseImageProvider | None = None,
 ) -> dict[str, Any]:
-    record, file_path = get_owned_image_file(
+    record, image_bytes = get_owned_image_bytes(
         db, user=user, image_id=image_id, settings=settings
     )
-    image_bytes = file_path.read_bytes()
 
     active_vision = (
         vision_provider

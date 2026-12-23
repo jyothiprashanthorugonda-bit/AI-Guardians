@@ -209,9 +209,14 @@ def execute_verification_pipeline(
                 }
             )
         elif active_vision is not None:
-            file_path = resolve_stored_image_path(settings.upload_path, image.storage_key)
-            if file_path.is_file():
-                image_bytes = file_path.read_bytes()
+            image_bytes: bytes | None = (
+                bytes(image.image_bytes) if image.image_bytes is not None else None
+            )
+            if image_bytes is None:
+                file_path = resolve_stored_image_path(settings.upload_path, image.storage_key)
+                if file_path.is_file():
+                    image_bytes = file_path.read_bytes()
+            if image_bytes is not None:
                 try:
                     obs = active_vision.analyze_image(
                         image_bytes=image_bytes, mime_type=image.content_type

@@ -17,14 +17,24 @@ def _configure_sqlite_foreign_keys(dbapi_connection: Any, _connection_record: An
     cursor.close()
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Ensure standard postgres:// or postgresql:// URLs use psycopg 3."""
+    if database_url.startswith("postgres://"):
+        return "postgresql+psycopg://" + database_url[len("postgres://") :]
+    if database_url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + database_url[len("postgresql://") :]
+    return database_url
+
+
 def create_db_engine(database_url: str) -> Engine:
+    normalized_url = normalize_database_url(database_url)
     connect_args: dict[str, Any] = {}
-    is_sqlite = database_url.startswith("sqlite")
+    is_sqlite = normalized_url.startswith("sqlite")
     if is_sqlite:
         connect_args["check_same_thread"] = False
 
     engine = create_engine(
-        database_url,
+        normalized_url,
         connect_args=connect_args,
         pool_pre_ping=not is_sqlite,
         future=True,

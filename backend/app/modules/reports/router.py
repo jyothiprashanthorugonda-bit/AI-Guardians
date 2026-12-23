@@ -6,6 +6,7 @@ and report_id is strictly typed as UUID.
 
 from __future__ import annotations
 
+import os
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
@@ -67,12 +68,21 @@ def analyze_image(
     )
 
     session_factory = create_session_factory(db.get_bind())
-    background_tasks.add_task(
-        execute_verification_pipeline,
-        report_id=report.id,
-        session_factory=session_factory,
-        settings=settings,
-    )
+    if os.getenv("VERCEL"):
+        # Serverless functions may freeze after returning 202; run within the Fluid Compute window.
+        execute_verification_pipeline(
+            report_id=report.id,
+            session_factory=session_factory,
+            settings=settings,
+        )
+        db.refresh(report)
+    else:
+        background_tasks.add_task(
+            execute_verification_pipeline,
+            report_id=report.id,
+            session_factory=session_factory,
+            settings=settings,
+        )
     return AnalyzeResponse(report_id=report.id, status=report.status)
 
 

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -20,7 +19,7 @@ from app.modules.uploads.service import (
     build_inspection_response,
     create_uploaded_image,
     get_owned_image,
-    get_owned_image_file,
+    get_owned_image_bytes,
     run_image_vision_analysis,
 )
 
@@ -79,12 +78,12 @@ def get_image(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> FileResponse:
-    record, file_path = get_owned_image_file(
+) -> Response:
+    record, image_bytes = get_owned_image_bytes(
         db, user=current_user, image_id=str(image_id), settings=settings
     )
-    return FileResponse(
-        path=str(file_path),
+    return Response(
+        content=image_bytes,
         media_type=record.content_type,
         headers={
             "X-Content-Type-Options": "nosniff",
